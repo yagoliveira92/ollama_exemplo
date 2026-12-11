@@ -89,10 +89,13 @@ class HybridRouter implements IAgentProvider {
     // =========================================================================
     // 2. FIREWALL COGNITIVO ON-DEVICE (Detecção e Sanitização de PIIs)
     // TODO: [WORKSHOP - PARTE 4.1] Executar o sanitizer para detectar CPFs, e-mails e nomes:
-    final privacyReport = sanitizer.sanitize(rawText);
+    // Substitua a linha abaixo por: final privacyReport = sanitizer.sanitize(rawText);
+    final privacyReport = PrivacyReport.clean(rawText);
+    // ignore: unused_local_variable
     final bool hasSensitivePii = privacyReport.hasPii;
 
     // 3. ANÁLISE DE COMPLEXIDADE E CONECTIVIDADE
+    // ignore: unused_local_variable
     final bool isComplex = _isComplexIncident(rawText);
     final String sanitizedPayload = privacyReport.sanitizedText;
 
@@ -104,42 +107,15 @@ class HybridRouter implements IAgentProvider {
     // Regra 2: Se tiver PII e não for crítico (hasSensitivePii && !isComplex) -> Manter no Edge por privacidade estrita
     // Regra 3: Se for simples/curto (!isComplex) -> Executar no Edge por custo zero e velocidade
     // Regra 4: Caso contrário (complexo) -> Despachar para a Nuvem (_executeCloud) com o texto higienizado
+    // (Lembre-se de atualizar metrics.localCount / metrics.totalSavedUsd ou metrics.cloudCount)
     // -------------------------------------------------------------------------
-
-    if (forceOfflineMode) {
-      result = await _executeLocal(
-        payload: sanitizedPayload,
-        privacyReport: privacyReport,
-        routeReason: 'Modo Offline Ativado: Resiliência 100% On-Device garantida',
-      );
-      metrics.localCount++;
-      metrics.totalSavedUsd += cloudProvider.costPerRequest;
-    } else if (hasSensitivePii && !isComplex) {
-      result = await _executeLocal(
-        payload: sanitizedPayload,
-        privacyReport: privacyReport,
-        routeReason: 'Firewall Cognitivo On-Device: PII detectado e retido localmente para privacidade estrita',
-      );
-      metrics.localCount++;
-      metrics.totalSavedUsd += cloudProvider.costPerRequest;
-    } else if (!isComplex) {
-      result = await _executeLocal(
-        payload: sanitizedPayload,
-        privacyReport: privacyReport,
-        routeReason: 'Complexidade Baixa (<300 chars): Roteado para Edge AI Local (\$0.00 de custo)',
-      );
-      metrics.localCount++;
-      metrics.totalSavedUsd += cloudProvider.costPerRequest;
-    } else {
-      result = await _executeCloud(
-        sanitizedPayload: sanitizedPayload,
-        privacyReport: privacyReport,
-        routeReason: hasSensitivePii
-            ? 'Complexidade Alta com PII: Higienizado On-Device e enviado para Nuvem sem dados sensíveis'
-            : 'Complexidade Alta: Roteado para Nuvem de alta capacidade para diagnóstico aprofundado',
-      );
-      metrics.cloudCount++;
-    }
+    // Execução temporária (sem roteamento) para permitir testar as Partes 1, 2 e 3 antes da Parte 4:
+    result = await _executeLocal(
+      payload: sanitizedPayload,
+      privacyReport: privacyReport,
+      routeReason: 'Placeholder do Workshop: complete o TODO 4.2 para ativar o roteamento híbrido',
+    );
+    metrics.localCount++;
 
     metrics.totalRequests++;
 
@@ -240,6 +216,7 @@ class HybridRouter implements IAgentProvider {
     }
   }
 
+  // ignore: unused_element
   Future<AgentExecutionResult> _executeCloud({
     required String sanitizedPayload,
     required PrivacyReport privacyReport,

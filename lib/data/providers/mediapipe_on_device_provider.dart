@@ -52,28 +52,40 @@ class MediaPipeOnDeviceProvider implements IAgentProvider {
     // [WORKSHOP - PARTE 3.2] DISPARAR INFERÊNCIA E MONTAR RESULTADO
     // =========================================================================
     // 2. Monta o prompt formatado com as tags oficiais do Gemma 2 Instruct
+    // ignore: unused_local_variable
     final formattedPrompt = _buildGemmaPrompt(rawText);
 
     try {
       // TODO: [WORKSHOP - PARTE 3.2] Executar a inferência e tratar a resposta estruturada
-      // 1. Invocação nativa:
-      final rawOutput = await llmService.generateResponse(formattedPrompt);
+      // 1. Invocar a geração nativa e parar o cronômetro:
+      // final rawOutput = await llmService.generateResponse(formattedPrompt);
+      // stopwatch.stop();
+      //
+      // 2. Fazer o parse do JSON estruturado usando _cleanAndParseJson e IncidentAnalysis.fromJson:
+      // final parsedJson = _cleanAndParseJson(rawOutput);
+      // final analysis = IncidentAnalysis.fromJson(parsedJson);
+      //
+      // 3. Retornar o AgentExecutionResult com analysis, providerName, routeTarget: RouteTarget.localOllama,
+      //    latencyMs: stopwatch.elapsedMilliseconds, costUsd: 0.00, isCacheHit: false,
+      //    privacyReport: PrivacyReport.clean(rawText), routeReason e rawJson: rawOutput.
+
       stopwatch.stop();
-
-      // 2. Parse do JSON estruturado:
-      final parsedJson = _cleanAndParseJson(rawOutput);
-      final analysis = IncidentAnalysis.fromJson(parsedJson);
-
       return AgentExecutionResult(
-        analysis: analysis,
+        analysis: const IncidentAnalysis(
+          incidentType: 'Workshop - Parte 3.2',
+          severity: IncidentSeverity.baixa,
+          recommendedAction: 'Complete o TODO [WORKSHOP - PARTE 3.2] em MediaPipeOnDeviceProvider.processIncident.',
+          executionTasks: ['Chamar llmService.generateResponse(formattedPrompt)', 'Fazer parse com _cleanAndParseJson e IncidentAnalysis.fromJson'],
+          summary: 'Inferência On-Device aguardando implementação (TODO 3.2).',
+        ),
         providerName: providerName,
-        routeTarget: RouteTarget.localOllama, // Categoria local On-Device
+        routeTarget: RouteTarget.localOllama,
         latencyMs: stopwatch.elapsedMilliseconds,
-        costUsd: 0.00, // Custo zero de nuvem!
+        costUsd: 0.00,
         isCacheHit: false,
         privacyReport: PrivacyReport.clean(rawText),
-        routeReason: 'Inferência On-Device 100% Nativa (FlutterEdgeAI + Gemma 2B via NPU/GPU)',
-        rawJson: rawOutput,
+        routeReason: 'Placeholder do Workshop: complete o TODO 3.2',
+        rawJson: '{}',
       );
     } catch (e) {
       stopwatch.stop();
@@ -95,22 +107,11 @@ class MediaPipeOnDeviceProvider implements IAgentProvider {
     // Incidente: $incidentText<end_of_turn>
     // <start_of_turn>model
     // '''
-    return '''<start_of_turn>user
-Você é um Engenheiro de Confiabilidade de Sistemas (SRE) especializado em triagem e diagnóstico de incidentes.
-Analise o relatório e retorne EXCLUSIVAMENTE um objeto JSON válido (sem textos extras ou marcações de markdown fora do JSON) com as seguintes chaves:
-- "incident_type": tipo da falha (ex: "Falha de Autenticação", "Crash de Aplicação", "Lentidão/Timeout").
-- "severity": criticidade estrita (exatamente um destes: "Baixa", "Média", "Alta").
-- "recommended_action": ação imediata recomendada em 1 parágrafo claro.
-- "execution_tasks": lista com 3 a 5 passos práticos acionáveis.
-- "summary": resumo técnico em 1 frase.
-
-Incidente para análise:
-$incidentText<end_of_turn>
-<start_of_turn>model
-''';
+    return incidentText;
   }
 
   /// Limpa e extrai JSON de eventuais blocos de código markdown ou texto livre
+  // ignore: unused_element
   Map<String, dynamic> _cleanAndParseJson(String raw) {
     String cleaned = raw.trim();
 
